@@ -1,38 +1,146 @@
-.App {
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: #f8fafc;
+  margin: 0;
+  color: #222;
+}
+
+h1 {
+  text-align: center;
+  margin: 25px 0;
+  font-weight: 800;
+}
+
+.product-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 25px;
+  padding: 20px;
+  justify-items: center;
+}
+
+/* 🎨 CARD */
+.card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  width: 100%;
+  max-width: 270px;
+}
+
+.card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+/* 📷 Imagen con efecto blur */
+.image-container {
+  position: relative;
+  height: 210px;
+  overflow: hidden;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.image-blur {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(18px) brightness(0.85);
+  transform: scale(1.2);
+  transition: all 0.5s ease;
+}
+
+.product-img {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+  transition: all 0.5s ease;
+}
+
+/* 💫 Hover elegante */
+.card:hover .product-img {
+  transform: scale(1.05);
+  filter: brightness(1.1);
+}
+
+.card:hover .image-blur {
+  filter: blur(20px) brightness(0.95);
+  transform: scale(1.25);
+}
+
+/* 📝 Info */
+.card-info {
+  padding: 12px 16px 20px;
   text-align: center;
 }
 
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
+.card-info h3 {
+  margin: 10px 0 5px;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
+.card-info p {
+  font-size: 0.9rem;
+  color: #555;
+  margin: 0 0 8px;
 }
 
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
+.card-info b {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 1.1rem;
+  color: #111;
+}
+
+/* 🟢 Botón */
+.card-info button {
+  background: #16a34a;
   color: white;
+  border: none;
+  padding: 7px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
 }
 
-.App-link {
-  color: #61dafb;
+.card-info button:hover {
+  background: #15803d;
+  transform: scale(1.05);
 }
 
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
+/* 🛒 Carrito */
+.cart {
+  background: white;
+  margin: 30px auto;
+  padding: 20px;
+  border-radius: 15px;
+  width: 90%;
+  max-width: 500px;
+  text-align: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+}
+
+/* 📱 Responsive */
+@media (max-width: 500px) {
+  .card {
+    max-width: 92%;
   }
-  to {
-    transform: rotate(360deg);
+
+  .image-container {
+    height: 190px;
+  }
+
+  .card-info button {
+    font-size: 0.9rem;
+    padding: 6px 14px;
   }
 }
