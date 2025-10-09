@@ -1,70 +1,207 @@
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
 import "./App.css";
 import ProductCard from "./components/ProductCard";
+import Navbar from "./components/Navbar";
+import logo from "./assets/logo.png";
+
+/** Normaliza encabezados: minúsculas, sin tildes ni espacios */
+const norm = (s = "") =>
+  s
+    .toString()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, "");
+
+/** Parser CSV robusto (respeta comillas) */
+function parseCSV(text, sep) {
+  const rows = [];
+  let cur = "";
+  let row = [];
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cur += c;
+      }
+    } else {
+      if (c === '"') {
+        inQuotes = true;
+      } else if (c === "\r") {
+        // ignore
+      } else if (c === "\n") {
+        row.push(cur);
+        rows.push(row);
+        row = [];
+        cur = "";
+      } else if (c === sep) {
+        row.push(cur);
+        cur = "";
+      } else {
+        cur += c;
+      }
+    }
+  }
+  if (cur.length > 0 || row.length > 0) {
+    row.push(cur);
+    rows.push(row);
+  }
+  return rows;
+}
+
+/** Convierte cualquier formato de precio a número (o null) */
+function toNumberFromAnyPrice(rawIn = "") {
+  let raw = String(rawIn).trim();
+  if (!raw) return null;
+
+  // elimina símbolos de moneda y espacios
+  raw = raw.replace(/[^\d.,-]/g, "");
+
+  // caso más común en Sheets: "$15,000.00" (coma = miles, punto = decimal)
+  if (/^\d{1,3}(,\d{3})*(\.\d+)?$/.test(raw)) {
+    raw = raw.replace(/,/g, "");
+  }
+  // formato argentino: "15.000,00" (punto = miles, coma = decimal)
+  else if (/^\d{1,3}(\.\d{3})*(,\d+)?$/.test(raw)) {
+    raw = raw.replace(/\./g, "").replace(",", ".");
+  }
+  // otros mixtos o raros
+  else if (raw.includes(",") && raw.includes(".")) {
+    if (raw.lastIndexOf(",") > raw.lastIndexOf(".")) {
+      raw = raw.replace(/\./g, "").replace(",", ".");
+    } else {
+      raw = raw.replace(/,/g, "");
+    }
+  } else if (raw.includes(",")) {
+    raw = raw.replace(",", ".");
+  }
+
+  const n = parseFloat(raw);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
 
 export default function App() {
   const [products, setProducts] = useState([]);
+  const [filtered, setFiltered] = useState([]);
+  const [categories, setCategories] = useState(["Todos"]);
+  const [selectedCategory, setSelectedCategory] = useState("Todos");
+  const [search, setSearch] = useState("");
   const [cart, setCart] = useState([]);
 
+  // Tu CSV publicado
   const sheetUrl =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vRVp6jqJ4001N6Er0xuxic4HPLoIn05-gbQfiJ-WCLNyQQzaGFHEH6j-NbV3CBtXiCXWuX2OUDHaT8R/pub?gid=0&single=true&output=csv";
 
   useEffect(() => {
     fetch(sheetUrl)
-      .then((res) => res.text())
+      .then((r) => r.text())
       .then((data) => {
-        const rows = data.split("\n").slice(1);
-        const parsed = rows
-          .map((r) => {
-            const cols = r.split(",");
-            const title = cols[0]?.trim();
-            const desc = cols[1]?.trim();
-            const price = cols[2]?.replace(/[^\d.,]/g, "").trim();
-            const img1 = cols[3]?.trim();
-            const img2 = cols[4]?.trim();
-            const img3 = cols[5]?.trim();
+        const firstLine = data.split("\n")[0] || "";
+        const sep = firstLine.includes(";") ? ";" : ",";
 
-            const images = [img1, img2, img3].filter(
-              (url) => url && url.startsWith("http")
-            );
+        const table = parseCSV(data, sep);
+        if (!table.length) return;
 
-            return { title, desc, price, images };
+        const header = table[0].map((h) => norm(h));
+        const rows = table.slice(1);
+
+        const idx = {
+          category: header.findIndex((h) =>
+            ["categoria", "category", "cat"].includes(h)
+          ),
+          title: header.findIndex((h) =>
+            ["titulo", "title", "nombre"].includes(h)
+          ),
+          desc: header.findIndex((h) =>
+            ["descripcion", "description", "detalle", "desc"].includes(h)
+          ),
+          price: header.findIndex((h) => ["precio", "price"].includes(h)),
+          img1: header.findIndex((h) =>
+            ["imagen", "imagen1", "image", "image1", "img", "img1", "foto"].includes(h)
+          ),
+          img2: header.findIndex((h) => ["imagen2", "image2", "img2"].includes(h)),
+          img3: header.findIndex((h) => ["imagen3", "image3", "img3"].includes(h)),
+        };
+
+        const take = (cols, i) =>
+          i != null && i >= 0 && i < cols.length ? (cols[i] || "").trim() : "";
+
+        const items = rows
+          .map((cols) => {
+            const title = take(cols, idx.title);
+            if (!title) return null;
+
+            const desc = take(cols, idx.desc);
+            const nPrice = toNumberFromAnyPrice(take(cols, idx.price));
+            const price = nPrice ? `$${nPrice.toLocaleString("es-AR")}` : "Consultar";
+
+            const img1 = take(cols, idx.img1);
+            const img2 = take(cols, idx.img2);
+            const img3 = take(cols, idx.img3);
+            const category = take(cols, idx.category) || "Otros";
+
+            const images = [img1 || logo, img2 || null, img3 || null].filter(Boolean);
+
+            return { title, desc, price, images, category };
           })
-          .filter((p) => p.title && p.images.length > 0);
+          .filter(Boolean);
 
-        setProducts(parsed);
+        setProducts(items);
+        setFiltered(items);
+        setCategories(["Todos", ...new Set(items.map((i) => i.category))]);
       })
-      .catch((err) => console.error("Error cargando productos:", err));
+      .catch((e) => console.error("Error CSV:", e));
   }, []);
 
-  const addToCart = (product) => setCart((prev) => [...prev, product]);
-  const removeFromCart = (index) =>
-    setCart((prev) => prev.filter((_, i) => i !== index));
+  // filtros
+  useEffect(() => {
+    let list = products;
+    if (selectedCategory !== "Todos") {
+      list = list.filter((p) => p.category === selectedCategory);
+    }
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter((p) =>
+        (p.title + " " + (p.desc || "")).toLowerCase().includes(q)
+      );
+    }
+    setFiltered(list);
+  }, [products, selectedCategory, search]);
 
-  const sendToWhatsApp = () => {
-    const total = cart.reduce(
-      (acc, p) => acc + parseFloat(p.price.replace(",", ".")) || 0,
-      0
-    );
-    const message =
-      "🛍️ *Pedido desde Tienda Momia*\n\n" +
-      cart.map((p) => `• ${p.title} - $${p.price}`).join("\n") +
-      `\n\nTotal: $${total}`;
-    const phone = "5491123456789";
-    window.open(
-      `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
-      "_blank"
-    );
-  };
+  const addToCart = (product) => setCart((prev) => [...prev, product]);
 
   return (
-    <div className="app">
-      <h1>🧡 Tienda Momia</h1>
+    <div className="App">
+      <Navbar
+        logo={logo}
+        categories={categories}
+        selectedCategory={selectedCategory}
+        setSelectedCategory={setSelectedCategory}
+        search={search}
+        setSearch={setSearch}
+      />
+
+      <h1 className="page-title">Tienda Momia</h1>
 
       <div className="product-list">
-        {products.map((p, i) => (
-          <ProductCard key={i} product={p} addToCart={addToCart} />
-        ))}
+        {filtered.length === 0 ? (
+          <p style={{ gridColumn: "1 / -1", textAlign: "center" }}>
+            No se encontraron productos.
+          </p>
+        ) : (
+          filtered.map((p, i) => (
+            <ProductCard key={i} product={p} addToCart={addToCart} />
+          ))
+        )}
       </div>
 
       <div className="cart">
@@ -72,21 +209,13 @@ export default function App() {
         {cart.length === 0 ? (
           <p>No hay productos en el carrito</p>
         ) : (
-          <>
-            <ul>
-              {cart.map((item, i) => (
-                <li key={i}>
-                  {item.title} - ${item.price}{" "}
-                  <button className="remove" onClick={() => removeFromCart(i)}>
-                    ❌
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <button className="whatsapp" onClick={sendToWhatsApp}>
-              Enviar pedido por WhatsApp
-            </button>
-          </>
+          <ul>
+            {cart.map((item, i) => (
+              <li key={i}>
+                {item.title} — {item.price}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>
