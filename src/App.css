@@ -368,3 +368,341 @@ body {
   75% { transform: scale(1.2) rotate(-10deg); }
   100% { transform: scale(1) rotate(0deg); }
 }
+/* --- Flechas de cambio de imagen --- */
+.img-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.75);
+  border: none;
+  font-size: 22px;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 0.2s ease;
+  z-index: 2;
+}
+
+.img-btn:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.img-btn.left {
+  left: 6px;
+}
+
+.img-btn.right {
+  right: 6px;
+}
+
+.tile-image {
+  position: relative;
+  width: 100%;
+  height: 250px;
+  overflow: hidden;
+  border-radius: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f7f7f7;
+}
+
+.tile-image img {
+  height: 100%;
+  width: auto;
+  object-fit: contain;
+  transition: opacity 0.4s ease;
+}
+/* Transiciones suaves de imagen */
+.tile-image {
+  position: relative;
+  width: 100%;
+  height: 250px;
+  overflow: hidden;
+  border-radius: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f7f7f7;
+}
+
+.tile-image img {
+  height: 100%;
+  width: auto;
+  object-fit: contain;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.fade-in {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.fade-out {
+  opacity: 0;
+  transform: scale(1.05);
+}
+
+/* Flechas */
+.img-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.75);
+  border: none;
+  font-size: 22px;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 0.2s ease;
+  z-index: 2;
+}
+
+.img-btn:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.img-btn.left {
+  left: 6px;
+}
+
+.img-btn.right {
+  right: 6px;
+}
+/* Contenedor de la imagen */
+.tile-image {
+  position: relative;
+  width: 100%;
+  height: 250px;
+  overflow: hidden;
+  border-radius: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f7f7f7;
+}
+
+/* Imagen con transición */
+.tile-image img {
+  height: 100%;
+  width: auto;
+  object-fit: contain;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.fade-in {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.fade-out {
+  opacity: 0;
+  transform: scale(1.05);
+}
+
+/* Flechas del carrusel */
+.img-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.7);
+  border: none;
+  font-size: 22px;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 0.2s ease;
+  z-index: 2;
+}
+
+.img-btn:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.img-btn.left {
+  left: 6px;
+}
+
+.img-btn.right {
+  right: 6px;
+}
+
+/* --- Indicadores (puntos inferiores) --- */
+.img-dots {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  z-index: 3;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  transition: background 0.3s ease, transform 0.2s ease;
+}
+
+.dot.active {
+  background: #16a34a;
+  transform: scale(1.3);
+}
+
+/* --- Responsivo --- */
+@media (max-width: 640px) {
+  .img-btn {
+    display: none;
+  }
+  .tile-image img {
+    height: 180px;
+  }
+}
+/* --- LIGHTBOX MODAL --- */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 4000;
+  animation: fadeIn 0.3s ease;
+}
+
+.lightbox-img {
+  max-width: 90%;
+  max-height: 85%;
+  border-radius: 10px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.4);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  cursor: default;
+}
+
+.lightbox-btn {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.3);
+  border: none;
+  color: white;
+  font-size: 38px;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 8px;
+  transition: background 0.2s ease;
+  z-index: 4001;
+}
+
+.lightbox-btn:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.lightbox-btn.left {
+  left: 30px;
+}
+
+.lightbox-btn.right {
+  right: 30px;
+}
+
+/* Animación entrada */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Mobile tweaks */
+@media (max-width: 640px) {
+  .lightbox-btn {
+    font-size: 26px;
+    left: 10px;
+    right: 10px;
+  }
+  .lightbox-img {
+    max-width: 95%;
+    max-height: 80%;
+  }
+}
+/* --- LIGHTBOX --- */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 4000;
+  animation: fadeIn 0.3s ease;
+  flex-direction: column;
+}
+
+.lightbox-img {
+  max-width: 90%;
+  max-height: 80%;
+  border-radius: 10px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.4);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.lightbox-info {
+  margin-top: 12px;
+  text-align: center;
+  color: white;
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+/* --- Flechas dentro del modal --- */
+.lightbox-btn {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.3);
+  border: none;
+  color: white;
+  font-size: 38px;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 8px;
+  transition: background 0.2s ease;
+  z-index: 4001;
+}
+
+.lightbox-btn:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.lightbox-btn.left {
+  left: 30px;
+}
+
+.lightbox-btn.right {
+  right: 30px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Mobile tweaks */
+@media (max-width: 640px) {
+  .lightbox-btn {
+    font-size: 28px;
+    left: 10px;
+    right: 10px;
+  }
+  .lightbox-img {
+    max-width: 95%;
+    max-height: 75%;
+  }
+}
