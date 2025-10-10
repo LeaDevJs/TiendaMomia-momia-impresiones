@@ -3,6 +3,8 @@ import "./App.css";
 import ProductCard from "./components/ProductCard";
 import Navbar from "./components/Navbar";
 import logo from "./assets/logo.png";
+import { CartProvider } from "./context/CartContext";
+import CartPopup from "./components/CartPopup";
 
 /** Normaliza encabezados: minúsculas, sin tildes ni espacios */
 const norm = (s = "") =>
@@ -66,16 +68,14 @@ function toNumberFromAnyPrice(rawIn = "") {
   // elimina símbolos de moneda y espacios
   raw = raw.replace(/[^\d.,-]/g, "");
 
-  // caso más común en Sheets: "$15,000.00" (coma = miles, punto = decimal)
+  // formato tipo "$15,000.00"
   if (/^\d{1,3}(,\d{3})*(\.\d+)?$/.test(raw)) {
     raw = raw.replace(/,/g, "");
   }
-  // formato argentino: "15.000,00" (punto = miles, coma = decimal)
+  // formato argentino "15.000,00"
   else if (/^\d{1,3}(\.\d{3})*(,\d+)?$/.test(raw)) {
     raw = raw.replace(/\./g, "").replace(",", ".");
-  }
-  // otros mixtos o raros
-  else if (raw.includes(",") && raw.includes(".")) {
+  } else if (raw.includes(",") && raw.includes(".")) {
     if (raw.lastIndexOf(",") > raw.lastIndexOf(".")) {
       raw = raw.replace(/\./g, "").replace(",", ".");
     } else {
@@ -97,7 +97,6 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState([]);
 
-  // Tu CSV publicado
   const sheetUrl =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vRVp6jqJ4001N6Er0xuxic4HPLoIn05-gbQfiJ-WCLNyQQzaGFHEH6j-NbV3CBtXiCXWuX2OUDHaT8R/pub?gid=0&single=true&output=csv";
 
@@ -107,7 +106,6 @@ export default function App() {
       .then((data) => {
         const firstLine = data.split("\n")[0] || "";
         const sep = firstLine.includes(";") ? ";" : ",";
-
         const table = parseCSV(data, sep);
         if (!table.length) return;
 
@@ -142,7 +140,7 @@ export default function App() {
 
             const desc = take(cols, idx.desc);
             const nPrice = toNumberFromAnyPrice(take(cols, idx.price));
-            const price = nPrice ? `$${nPrice.toLocaleString("es-AR")}` : "Consultar";
+            const price = nPrice; // guardamos como número
 
             const img1 = take(cols, idx.img1);
             const img2 = take(cols, idx.img2);
@@ -162,7 +160,6 @@ export default function App() {
       .catch((e) => console.error("Error CSV:", e));
   }, []);
 
-  // filtros
   useEffect(() => {
     let list = products;
     if (selectedCategory !== "Todos") {
@@ -180,44 +177,48 @@ export default function App() {
   const addToCart = (product) => setCart((prev) => [...prev, product]);
 
   return (
-    <div className="App">
-      <Navbar
-        logo={logo}
-        categories={categories}
-        selectedCategory={selectedCategory}
-        setSelectedCategory={setSelectedCategory}
-        search={search}
-        setSearch={setSearch}
-      />
+    <CartProvider>
+      <div className="App">
+        <Navbar
+          logo={logo}
+          categories={categories}
+          selectedCategory={selectedCategory}
+          setSelectedCategory={setSelectedCategory}
+          search={search}
+          setSearch={setSearch}
+        />
 
-      <h1 className="page-title">Tienda Momia</h1>
+        <h1 className="page-title">Tienda Momia</h1>
 
-      <div className="product-list">
-        {filtered.length === 0 ? (
-          <p style={{ gridColumn: "1 / -1", textAlign: "center" }}>
-            No se encontraron productos.
-          </p>
-        ) : (
-          filtered.map((p, i) => (
-            <ProductCard key={i} product={p} addToCart={addToCart} />
-          ))
-        )}
+        <div className="product-list">
+          {filtered.length === 0 ? (
+            <p style={{ gridColumn: "1 / -1", textAlign: "center" }}>
+              No se encontraron productos.
+            </p>
+          ) : (
+            filtered.map((p, i) => (
+              <ProductCard key={i} product={p} addToCart={addToCart} />
+            ))
+          )}
+        </div>
+
+        <div className="cart">
+          <h2>🛒 Carrito</h2>
+          {cart.length === 0 ? (
+            <p>No hay productos en el carrito</p>
+          ) : (
+            <ul>
+              {cart.map((item, i) => (
+                <li key={i}>
+                  {item.title} — ${item.price?.toLocaleString("es-AR")}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <CartPopup />
       </div>
-
-      <div className="cart">
-        <h2>🛒 Carrito</h2>
-        {cart.length === 0 ? (
-          <p>No hay productos en el carrito</p>
-        ) : (
-          <ul>
-            {cart.map((item, i) => (
-              <li key={i}>
-                {item.title} — {item.price}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+    </CartProvider>
   );
 }

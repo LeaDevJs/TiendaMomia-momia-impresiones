@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React from "react";
+import { useCart } from "../context/CartContext";
 
 export default function Navbar({
   logo,
@@ -8,57 +9,34 @@ export default function Navbar({
   search,
   setSearch,
 }) {
-  const [open, setOpen] = useState(false);
+  const { cartShake, closeCart } = useCart(); // ✅ eliminamos isCartOpen
 
   return (
-    <>
-      <header className="navbar">
-        <div className="nav-left">
-          <img src={logo} alt="Momia Logo" className="logo" />
-          <span className="brand">Momia Impresiones</span>
-        </div>
+    <div className="navbar">
+      <div className="nav-left">
+        <img src={logo} alt="logo" className="logo" />
+        <span className="brand">Momia Impresiones</span>
+      </div>
 
-        <div className="nav-center">
-          <input
-            type="text"
-            placeholder="Buscar productos..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+      <div className="nav-center">
+        <input
+          type="text"
+          placeholder="Buscar productos..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
 
-        <div className="nav-right">
-          <button className="menu-btn" onClick={() => setOpen(true)}>
-            📂 Categorías
-          </button>
-        </div>
-      </header>
-
-      {/* Drawer lateral de categorías */}
-      <aside className={`sidebar ${open ? "show" : ""}`}>
-        <div className="sidebar-header">
-          <h3>Categorías</h3>
-          <button className="close-btn" onClick={() => setOpen(false)}>
-            ✖
-          </button>
-        </div>
-        <div className="sidebar-body">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              className={`cat-item ${cat === selectedCategory ? "active" : ""}`}
-              onClick={() => {
-                setSelectedCategory(cat);
-                setOpen(false);
-              }}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      </aside>
-
-      {open && <div className="overlay" onClick={() => setOpen(false)} />}
-    </>
+      <div className="nav-right">
+        <button className="menu-btn">Categorías</button>
+        <span
+          className={`cart-icon ${cartShake ? "shake" : ""}`}
+          title="Ver carrito"
+          onClick={closeCart}
+        >
+          🛒
+        </span>
+      </div>
+    </div>
   );
 }
