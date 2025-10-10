@@ -1,191 +1,116 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useCart } from "../context/CartContext";
 
 export default function ProductCard({ product }) {
   const { addToCart } = useCart();
-  const [quantity, setQuantity] = useState(1);
-  const [currentImg, setCurrentImg] = useState(0);
-  const [fade, setFade] = useState(false);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [lightboxImg, setLightboxImg] = useState(0);
+  const { title, desc, price, images } = product;
 
-  const hasMultipleImages = product.images && product.images.length > 1;
+  const hasMultipleImages = images && images.length > 1;
+  const [imgIndex, setImgIndex] = useState(0);
+  const [qty, setQty] = useState(1);
+  const [showImagePopup, setShowImagePopup] = useState(false);
+  const [swipeDirection, setSwipeDirection] = useState(null);
 
-  const handleQuantityChange = (delta) => {
-    setQuantity((q) => Math.max(1, q + delta));
+  const startX = useRef(0);
+  const isSwiping = useRef(false);
+
+  useEffect(() => {
+    if (!hasMultipleImages) return;
+    const interval = setInterval(() => {
+      setImgIndex((prev) => (prev + 1) % images.length);
+    }, 7000);
+    return () => clearInterval(interval);
+  }, [images, hasMultipleImages]);
+
+  const nextImg = () => setImgIndex((prev) => (prev + 1) % images.length);
+  const prevImg = () => setImgIndex((prev) => (prev - 1 + images.length) % images.length);
+
+  const increase = () => setQty((q) => q + 1);
+  const decrease = () => setQty((q) => (q > 1 ? q - 1 : 1));
+
+  // 🎯 SWIPE DETECTION para celulares
+  const handleTouchStart = (e) => {
+    startX.current = e.touches[0].clientX;
+    isSwiping.current = true;
   };
 
-  const handleAdd = () => addToCart(product, quantity);
+  const handleTouchMove = (e) => {
+    if (!isSwiping.current) return;
+    const currentX = e.touches[0].clientX;
+    const diff = startX.current - currentX;
 
-  // ✅ nextImg con useCallback (evita warnings y loops)
-  const nextImg = useCallback(() => {
-    if (!hasMultipleImages) return;
-    setFade(true);
-    setTimeout(() => {
-      setCurrentImg((prev) => (prev + 1) % product.images.length);
-      setFade(false);
-    }, 250);
-  }, [hasMultipleImages, product.images?.length]);
-
-  const prevImg = () => {
-    if (!hasMultipleImages) return;
-    setFade(true);
-    setTimeout(() => {
-      setCurrentImg((prev) =>
-        prev === 0 ? product.images.length - 1 : prev - 1
-      );
-      setFade(false);
-    }, 250);
+    if (Math.abs(diff) > 40) {
+      setSwipeDirection(diff > 0 ? "left" : "right");
+    }
   };
 
-  // 🕒 Auto-slide cada 7 segundos
-  useEffect(() => {
-    if (!hasMultipleImages) return;
-    const timer = setInterval(nextImg, 7000);
-    return () => clearInterval(timer);
-  }, [hasMultipleImages, nextImg]);
+  const handleTouchEnd = () => {
+    if (!isSwiping.current) return;
+    if (swipeDirection === "left") nextImg();
+    if (swipeDirection === "right") prevImg();
 
-  // ⌨️ Cerrar modal con tecla ESC
-  useEffect(() => {
-    const handleKey = (e) => {
-      if (e.key === "Escape") setLightboxOpen(false);
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, []);
-
-  // ⌨️ Navegar lightbox con flechas ← →
-  useEffect(() => {
-    const handleArrow = (e) => {
-      if (!lightboxOpen) return;
-      if (e.key === "ArrowLeft") {
-        setLightboxImg((prev) =>
-          prev === 0 ? product.images.length - 1 : prev - 1
-        );
-      } else if (e.key === "ArrowRight") {
-        setLightboxImg((prev) => (prev + 1) % product.images.length);
-      }
-    };
-    window.addEventListener("keydown", handleArrow);
-    return () => window.removeEventListener("keydown", handleArrow);
-  }, [lightboxOpen, product.images?.length]);
-
-  const formattedPrice =
-    typeof product.price === "number" && !isNaN(product.price)
-      ? `$${product.price.toLocaleString("es-AR")}`
-      : "Consultar";
+    setSwipeDirection(null);
+    isSwiping.current = false;
+  };
 
   return (
     <>
-      {/* --- Tarjeta de producto --- */}
       <div className="product-tile">
-        <div className="tile-image" onClick={() => setLightboxOpen(true)}>
+        <div className="tile-image" onClick={() => setShowImagePopup(true)}>
           {hasMultipleImages && (
-            <button
-              className="img-btn left"
-              onClick={(e) => {
-                e.stopPropagation();
-                prevImg();
-              }}
-            >
-              ‹
-            </button>
-          )}
-
-          <img
-            src={product.images?.[currentImg] || "/logo.png"}
-            alt={product.title}
-            className={fade ? "fade-out" : "fade-in"}
-            onError={(e) => (e.target.src = "/logo.png")}
-          />
-
-          {hasMultipleImages && (
-            <button
-              className="img-btn right"
-              onClick={(e) => {
-                e.stopPropagation();
-                nextImg();
-              }}
-            >
-              ›
-            </button>
-          )}
-
-          {/* 🔵 Indicadores inferiores */}
-          {hasMultipleImages && (
-            <div className="img-dots">
-              {product.images.map((_, i) => (
-                <span
-                  key={i}
-                  className={`dot ${i === currentImg ? "active" : ""}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setCurrentImg(i);
-                  }}
-                ></span>
-              ))}
+            <div className="image-controls">
+              <button className="prev" onClick={(e) => { e.stopPropagation(); prevImg(); }}>‹</button>
+              <button className="next" onClick={(e) => { e.stopPropagation(); nextImg(); }}>›</button>
             </div>
           )}
+          <img src={images[imgIndex]} alt={title} />
         </div>
 
-        <div className="tile-content">
-          <h3>{product.title}</h3>
-          {product.desc && <p>{product.desc}</p>}
-          <strong className="price">{formattedPrice}</strong>
+        <div className="tile-info">
+          <h3>{title}</h3>
+          <p>{desc}</p>
+          <div className="tile-price">${price?.toLocaleString("es-AR")}</div>
 
           <div className="quantity-container">
-            <button onClick={() => handleQuantityChange(-1)}>-</button>
-            <span>{quantity}</span>
-            <button onClick={() => handleQuantityChange(1)}>+</button>
+            <button onClick={decrease}>-</button>
+            <span>{qty}</span>
+            <button onClick={increase}>+</button>
           </div>
 
-          <button className="add-btn" onClick={handleAdd}>
+          <button className="add-btn" onClick={() => addToCart(product, qty)}>
             Agregar
           </button>
         </div>
       </div>
 
-      {/* --- Lightbox ampliado --- */}
-      {lightboxOpen && (
-        <div className="lightbox" onClick={() => setLightboxOpen(false)}>
-          <img
-            src={product.images[lightboxImg]}
-            alt="Ampliada"
-            className="lightbox-img"
+      {/* === POPUP DE IMAGEN === */}
+      {showImagePopup && (
+        <div
+          className="image-popup-overlay"
+          onClick={() => setShowImagePopup(false)}
+        >
+          <div
+            className={`image-popup ${swipeDirection ? `swipe-${swipeDirection}` : ""}`}
             onClick={(e) => e.stopPropagation()}
-          />
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+          >
+            <button
+              className="close-popup"
+              onClick={() => setShowImagePopup(false)}
+            >
+              ✕
+            </button>
 
-          {/* Flechas dentro del modal */}
-          {hasMultipleImages && (
-            <>
-              <button
-                className="lightbox-btn left"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLightboxImg((prev) =>
-                    prev === 0 ? product.images.length - 1 : prev - 1
-                  );
-                }}
-              >
-                ‹
-              </button>
+            {hasMultipleImages && (
+              <>
+                <button className="arrow prev desktop-only" onClick={prevImg}>‹</button>
+                <button className="arrow next desktop-only" onClick={nextImg}>›</button>
+              </>
+            )}
 
-              <button
-                className="lightbox-btn right"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLightboxImg((prev) => (prev + 1) % product.images.length);
-                }}
-              >
-                ›
-              </button>
-            </>
-          )}
-
-          {/* 🟢 Info del producto en el modal */}
-          <div className="lightbox-info">
-            <h4>{product.title}</h4>
-            <p>{formattedPrice}</p>
+            <img src={images[imgIndex]} alt={title} />
           </div>
         </div>
       )}
