@@ -7,6 +7,7 @@ export default function ProductCard({ product }) {
 
   const hasMultipleImages = images && images.length > 1;
   const [imgIndex, setImgIndex] = useState(0);
+  const [animClass, setAnimClass] = useState(""); // animación visible
   const [qty, setQty] = useState(1);
   const [showImagePopup, setShowImagePopup] = useState(false);
   const [swipeDirection, setSwipeDirection] = useState(null);
@@ -14,41 +15,44 @@ export default function ProductCard({ product }) {
   const startX = useRef(0);
   const isSwiping = useRef(false);
 
+  // 🔁 Cambio automático con animación
   useEffect(() => {
     if (!hasMultipleImages) return;
-    const interval = setInterval(() => {
-      setImgIndex((prev) => (prev + 1) % images.length);
-    }, 7000);
+    const interval = setInterval(() => handleImageChange("next"), 7000);
     return () => clearInterval(interval);
-  }, [images, hasMultipleImages]);
+  }, [hasMultipleImages, images]);
 
-  const nextImg = () => setImgIndex((prev) => (prev + 1) % images.length);
-  const prevImg = () => setImgIndex((prev) => (prev - 1 + images.length) % images.length);
+  const handleImageChange = (direction) => {
+    setAnimClass(direction === "next" ? "slide-left" : "slide-right");
+    setTimeout(() => {
+      setImgIndex((prev) => {
+        if (direction === "next") return (prev + 1) % images.length;
+        return (prev - 1 + images.length) % images.length;
+      });
+      setAnimClass("fade-in");
+    }, 300);
+  };
+
+  const nextImg = () => handleImageChange("next");
+  const prevImg = () => handleImageChange("prev");
 
   const increase = () => setQty((q) => q + 1);
   const decrease = () => setQty((q) => (q > 1 ? q - 1 : 1));
 
-  // 🎯 SWIPE DETECTION para celulares
+  // 🎯 Swipe táctil para celulares
   const handleTouchStart = (e) => {
     startX.current = e.touches[0].clientX;
     isSwiping.current = true;
   };
-
   const handleTouchMove = (e) => {
     if (!isSwiping.current) return;
-    const currentX = e.touches[0].clientX;
-    const diff = startX.current - currentX;
-
-    if (Math.abs(diff) > 40) {
-      setSwipeDirection(diff > 0 ? "left" : "right");
-    }
+    const diff = startX.current - e.touches[0].clientX;
+    if (Math.abs(diff) > 40) setSwipeDirection(diff > 0 ? "left" : "right");
   };
-
   const handleTouchEnd = () => {
     if (!isSwiping.current) return;
     if (swipeDirection === "left") nextImg();
     if (swipeDirection === "right") prevImg();
-
     setSwipeDirection(null);
     isSwiping.current = false;
   };
@@ -59,11 +63,33 @@ export default function ProductCard({ product }) {
         <div className="tile-image" onClick={() => setShowImagePopup(true)}>
           {hasMultipleImages && (
             <div className="image-controls">
-              <button className="prev" onClick={(e) => { e.stopPropagation(); prevImg(); }}>‹</button>
-              <button className="next" onClick={(e) => { e.stopPropagation(); nextImg(); }}>›</button>
+              <button
+                className="prev"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  prevImg();
+                }}
+              >
+                ‹
+              </button>
+              <button
+                className="next"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  nextImg();
+                }}
+              >
+                ›
+              </button>
             </div>
           )}
-          <img src={images[imgIndex]} alt={title} />
+
+          <img
+            key={imgIndex}
+            src={images[imgIndex]}
+            alt={title}
+            className={`product-image ${animClass}`}
+          />
         </div>
 
         <div className="tile-info">
@@ -90,7 +116,9 @@ export default function ProductCard({ product }) {
           onClick={() => setShowImagePopup(false)}
         >
           <div
-            className={`image-popup ${swipeDirection ? `swipe-${swipeDirection}` : ""}`}
+            className={`image-popup ${
+              swipeDirection ? `swipe-${swipeDirection}` : ""
+            }`}
             onClick={(e) => e.stopPropagation()}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
@@ -105,12 +133,21 @@ export default function ProductCard({ product }) {
 
             {hasMultipleImages && (
               <>
-                <button className="arrow prev desktop-only" onClick={prevImg}>‹</button>
-                <button className="arrow next desktop-only" onClick={nextImg}>›</button>
+                <button className="arrow prev desktop-only" onClick={prevImg}>
+                  ‹
+                </button>
+                <button className="arrow next desktop-only" onClick={nextImg}>
+                  ›
+                </button>
               </>
             )}
 
-            <img src={images[imgIndex]} alt={title} />
+            <img
+              key={imgIndex}
+              src={images[imgIndex]}
+              alt={title}
+              className={`popup-image ${animClass}`}
+            />
           </div>
         </div>
       )}
