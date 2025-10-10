@@ -5,6 +5,9 @@ import Navbar from "./components/Navbar";
 import logo from "./assets/logo.png";
 import { CartProvider } from "./context/CartContext";
 import CartPopup from "./components/CartPopup";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import Politica from "./pages/Politica";
+import Terminos from "./pages/Terminos";
 
 /** Normaliza encabezados: minúsculas, sin tildes ni espacios */
 const norm = (s = "") =>
@@ -65,15 +68,11 @@ function toNumberFromAnyPrice(rawIn = "") {
   let raw = String(rawIn).trim();
   if (!raw) return null;
 
-  // elimina símbolos de moneda y espacios
   raw = raw.replace(/[^\d.,-]/g, "");
 
-  // formato tipo "$15,000.00"
   if (/^\d{1,3}(,\d{3})*(\.\d+)?$/.test(raw)) {
     raw = raw.replace(/,/g, "");
-  }
-  // formato argentino "15.000,00"
-  else if (/^\d{1,3}(\.\d{3})*(,\d+)?$/.test(raw)) {
+  } else if (/^\d{1,3}(\.\d{3})*(,\d+)?$/.test(raw)) {
     raw = raw.replace(/\./g, "").replace(",", ".");
   } else if (raw.includes(",") && raw.includes(".")) {
     if (raw.lastIndexOf(",") > raw.lastIndexOf(".")) {
@@ -89,13 +88,13 @@ function toNumberFromAnyPrice(rawIn = "") {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-export default function App() {
+/* === Página principal de la tienda === */
+function Home() {
   const [products, setProducts] = useState([]);
   const [filtered, setFiltered] = useState([]);
   const [categories, setCategories] = useState(["Todos"]);
   const [selectedCategory, setSelectedCategory] = useState("Todos");
   const [search, setSearch] = useState("");
-  const [cart, setCart] = useState([]);
 
   const sheetUrl =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vRVp6jqJ4001N6Er0xuxic4HPLoIn05-gbQfiJ-WCLNyQQzaGFHEH6j-NbV3CBtXiCXWuX2OUDHaT8R/pub?gid=0&single=true&output=csv";
@@ -140,7 +139,7 @@ export default function App() {
 
             const desc = take(cols, idx.desc);
             const nPrice = toNumberFromAnyPrice(take(cols, idx.price));
-            const price = nPrice; // guardamos como número
+            const price = nPrice;
 
             const img1 = take(cols, idx.img1);
             const img2 = take(cols, idx.img2);
@@ -174,51 +173,81 @@ export default function App() {
     setFiltered(list);
   }, [products, selectedCategory, search]);
 
-  const addToCart = (product) => setCart((prev) => [...prev, product]);
-
   return (
-    <CartProvider>
-      <div className="App">
-        <Navbar
-          logo={logo}
-          categories={categories}
-          selectedCategory={selectedCategory}
-          setSelectedCategory={setSelectedCategory}
-          search={search}
-          setSearch={setSearch}
-        />
+    <>
+      <Navbar
+        logo={logo}
+        categories={categories}
+        selectedCategory={selectedCategory}
+        setSelectedCategory={setSelectedCategory}
+        search={search}
+        setSearch={setSearch}
+      />
 
-        <h1 className="page-title">Tienda Momia</h1>
-
-        <div className="product-list">
-          {filtered.length === 0 ? (
-            <p style={{ gridColumn: "1 / -1", textAlign: "center" }}>
-              No se encontraron productos.
-            </p>
-          ) : (
-            filtered.map((p, i) => (
-              <ProductCard key={i} product={p} addToCart={addToCart} />
-            ))
-          )}
-        </div>
-
-        <div className="cart">
-          <h2>🛒 Carrito</h2>
-          {cart.length === 0 ? (
-            <p>No hay productos en el carrito</p>
-          ) : (
-            <ul>
-              {cart.map((item, i) => (
-                <li key={i}>
-                  {item.title} — ${item.price?.toLocaleString("es-AR")}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <CartPopup />
+      <div className="product-list">
+        {filtered.length === 0 ? (
+          <p style={{ gridColumn: "1 / -1", textAlign: "center" }}>
+            No se encontraron productos.
+          </p>
+        ) : (
+          filtered.map((p, i) => <ProductCard key={i} product={p} />)
+        )}
       </div>
-    </CartProvider>
+
+      <CartPopup />
+    </>
+  );
+}
+
+/* === APP PRINCIPAL === */
+export default function App() {
+  return (
+    <Router>
+      <CartProvider>
+        <div className="App">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/politica" element={<Politica />} />
+            <Route path="/terminos" element={<Terminos />} />
+          </Routes>
+
+          <footer className="footer">
+            <div className="footer-content">
+              <div className="footer-left">
+                <img src={logo} alt="Tienda Momia" className="footer-logo" />
+                <h2>Tienda Momia</h2>
+                <p>Potenciando emprendedores con tiendas simples y poderosas.</p>
+              </div>
+            </div>
+
+            <div className="footer-bottom">
+              <div className="footer-links">
+                <a href="/politica">Política de privacidad</a>
+                <a href="/terminos">Términos y condiciones</a>
+              </div>
+
+              <div className="footer-socials">
+                <a
+                  href="https://www.instagram.com/momiaimpresiones/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <i className="fab fa-instagram"></i>
+                </a>
+                <a
+                  href="https://wa.me/541138204385"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <i className="fab fa-whatsapp"></i>
+                </a>
+              </div>
+
+              <p>© {new Date().getFullYear()} Tienda Momia · Hecho con 💚 en Argentina</p>
+            </div>
+          </footer>
+        </div>
+      </CartProvider>
+    </Router>
   );
 }
