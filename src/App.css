@@ -706,3 +706,22 @@ body {
     max-height: 75%;
   }
 }
+/* --- BOTÓN WHATSAPP --- */
+.send-wsp-btn {
+  width: 100%;
+  background: #25d366;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  margin-top: 16px;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.send-wsp-btn:hover {
+  background: #1ebc57;
+  transform: translateY(-2px);
+}

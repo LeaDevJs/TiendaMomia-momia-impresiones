@@ -1,13 +1,10 @@
 import React, { createContext, useContext, useState } from "react";
-import AddedAlert from "../components/AddedAlert";
 
 const CartContext = createContext();
 
 export function CartProvider({ children }) {
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [alertMsg, setAlertMsg] = useState("");
-  const [cartShake, setCartShake] = useState(false); // 👈 nuevo
 
   const addToCart = (product, quantity = 1) => {
     setCart((prev) => {
@@ -18,37 +15,24 @@ export function CartProvider({ children }) {
             ? { ...p, quantity: (p.quantity || 1) + quantity }
             : p
         );
-      } else {
-        return [...prev, { ...product, quantity }];
       }
+      return [...prev, { ...product, quantity }];
     });
-
-    // Popup temporal
-    setAlertMsg(`"${product.title}" agregado al carrito`);
-    setTimeout(() => setAlertMsg(""), 2000);
-
-    // Abrir carrito y animar icono
-    setIsCartOpen(true);
-    setCartShake(true);
-    setTimeout(() => setCartShake(false), 500); // rebote corto
+    setIsCartOpen(true); // 🔥 abre popup al agregar
   };
 
-  const closeCart = () => setIsCartOpen(false);
+  const removeFromCart = (product) =>
+    setCart((prev) => prev.filter((p) => p.title !== product.title));
 
   return (
     <CartContext.Provider
-      value={{
-        cart,
-        addToCart,
-        closeCart,
-        isCartOpen,
-        cartShake, // 👈 lo compartimos
-      }}
+      value={{ cart, addToCart, removeFromCart, isCartOpen, setIsCartOpen }}
     >
       {children}
-      {alertMsg && <AddedAlert message={alertMsg} onClose={() => setAlertMsg("")} />}
     </CartContext.Provider>
   );
 }
 
-export const useCart = () => useContext(CartContext);
+export function useCart() {
+  return useContext(CartContext);
+}
